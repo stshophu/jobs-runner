@@ -50,10 +50,10 @@ jobs:
         shell: bash
         working-directory: .
         run: sudo install -m 755 runner/.github/scripts/quiet-shell.sh /usr/local/bin/quiet-shell
-      - name: Private code (stshophu/rewix-shopify-sync)
+      - name: Private code (stshophu/vaitto-shop-sync)
         uses: actions/checkout@v4
         with:
-          repository: stshophu/rewix-shopify-sync
+          repository: stshophu/vaitto-shop-sync
           token: ${{ secrets.PRIVATE_REPO_TOKEN }}
           path: src
       - name: Set up Node.js
@@ -72,4 +72,4 @@ jobs:
       - name: Save log and report privately
         if: always()
         shell: bash
-        run: bash "$GITHUB_WORKSPACE/runner/.github/scripts/save-logs.sh" stshophu/rewix-shopify-sync "$LOG_JOB" vaitto_shop_sync_report.csv
+        run: bash "$GITHUB_WORKSPACE/runner/.github/scripts/save-logs.sh" stshophu/vaitto-shop-sync "$LOG_JOB" vaitto_shop_sync_report.csv
