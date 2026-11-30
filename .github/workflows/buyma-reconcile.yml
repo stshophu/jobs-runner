@@ -4,8 +4,8 @@ name: BUYMA nightly stock reconcile
 # The stock snapshot stays on the private repo's reconcile-state branch, the
 # full log + gone_from_shopify.txt go to its logs/buyma-reconcile branch.
 on:
-  schedule:
-    - cron: '17 2 * * *'     # 02:17 UTC = 03:17 Berlin (winter)
+  # The nightly run now happens on Render (triggered via cron-job.org); the GitHub
+  # schedule was removed because it failed every night (missing secrets).
   workflow_dispatch:
     inputs:
       mode:
