@@ -1,0 +1,53 @@
+# Code and output stay private (see README). Enabled by the repo variable SSP_ENABLED=true.
+# Daily after the supplier imports: writes filter.category / filter.subcategory
+# only for products whose values differ from the central VAITTO mapping.
+# Safety cap: if more than 300 products would change, it writes nothing and fails.
+name: '[SSP] ST normalizer — daily (new/changed products)'
+
+on:
+  schedule:
+    - cron: "17 5 * * *"     # 05:17 UTC daily, after the 03:00 catalog import
+  workflow_dispatch: {}
+
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Runner scripts
+        uses: actions/checkout@v4
+        with:
+          path: runner
+      - name: Install quiet shell
+        shell: bash
+        working-directory: .
+        run: sudo install -m 755 runner/.github/scripts/quiet-shell.sh /usr/local/bin/quiet-shell
+      - name: Private code (stshophu/supplier-sync-portfolio)
+        uses: actions/checkout@v4
+        with:
+          repository: stshophu/supplier-sync-portfolio
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: src
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Normalize new/changed products
+        env:
+          SHOPIFY_DOMAIN: ${{ secrets.SSP_SHOPIFY_DOMAIN }}
+          SHOPIFY_TOKEN: ${{ secrets.SSP_SHOPIFY_TOKEN }}
+          IMPORT_HOOK_SECRET: ${{ secrets.SSP_IMPORT_HOOK_SECRET }}
+        run: |
+          set -o pipefail
+          python3 st_normalizer.py --status active --out st_normalizer_report.csv --write --confirm WRITE --max 300 | tee summary.txt
+      - name: Save log and reports privately
+        if: always()
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/runner/.github/scripts/save-logs.sh" stshophu/supplier-sync-portfolio "$LOG_JOB"
+    if: vars.SSP_ENABLED == 'true'
+    env:
+      PRIVATE_REPO_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+      LOG_JOB: ssp-st-normalizer
+    defaults:
+      run:
+        shell: quiet-shell {0}
+        working-directory: src
