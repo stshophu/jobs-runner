@@ -48,7 +48,7 @@ jobs:
           SHOPIFY_STORE: ${{ secrets.RX_SHOPIFY_STORE }}
           SHOPIFY_TOKEN: ${{ secrets.RX_SHOPIFY_TOKEN }}
           REDIRECT_APPLY: ${{ inputs.apply && 'true' || 'false' }}
-        run: node scopes_check.js; node shop_redirects_fix.js
+        run: node shop_redirects_fix.js
       - name: Save log and report privately
         if: always()
         shell: bash
