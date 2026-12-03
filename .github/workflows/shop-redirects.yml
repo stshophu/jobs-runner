@@ -46,7 +46,8 @@ jobs:
       - name: Run redirect repoint
         env:
           SHOPIFY_STORE: ${{ secrets.RX_SHOPIFY_STORE }}
-          SHOPIFY_TOKEN: ${{ secrets.RX_SHOPIFY_TOKEN }}
+          SYNC_CLIENT_ID: ${{ secrets.SYNC_CLIENT_ID }}
+          SYNC_CLIENT_SECRET: ${{ secrets.SYNC_CLIENT_SECRET }}
           REDIRECT_APPLY: ${{ inputs.apply && 'true' || 'false' }}
         run: node shop_redirects_fix.js
       - name: Save log and report privately

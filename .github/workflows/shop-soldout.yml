@@ -53,7 +53,8 @@ jobs:
       - name: Run sold-out job
         env:
           SHOPIFY_STORE: ${{ secrets.RX_SHOPIFY_STORE }}
-          SHOPIFY_TOKEN: ${{ secrets.RX_SHOPIFY_TOKEN }}
+          SYNC_CLIENT_ID: ${{ secrets.SYNC_CLIENT_ID }}
+          SYNC_CLIENT_SECRET: ${{ secrets.SYNC_CLIENT_SECRET }}
           SOLDOUT_APPLY: ${{ (github.event_name == 'schedule' || inputs.apply) && 'true' || 'false' }}
           SOLDOUT_STEPS: ${{ inputs.steps || 'publish,track,retire,sort' }}
         run: node shop_soldout.js
