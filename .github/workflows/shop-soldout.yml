@@ -1,0 +1,61 @@
+name: Shop sold-out handling (publish, sold-out last, retire)
+
+# Manual for now (dry run by default). Hourly schedule gets switched on after
+# the first real run and once the Flow "Auto publish and unpublish" is off.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write changes (leave off for a dry run)'
+        type: boolean
+        default: false
+      steps:
+        description: 'Steps to run'
+        type: string
+        default: 'publish,track,retire,sort'
+
+concurrency:
+  group: shop-soldout
+  cancel-in-progress: false
+
+jobs:
+  soldout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LOG_JOB: shop-soldout
+      PRIVATE_REPO_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+    defaults:
+      run:
+        shell: quiet-shell {0}
+        working-directory: src
+    steps:
+      - name: Runner scripts
+        uses: actions/checkout@v4
+        with:
+          path: runner
+      - name: Install quiet shell
+        shell: bash
+        working-directory: .
+        run: sudo install -m 755 runner/.github/scripts/quiet-shell.sh /usr/local/bin/quiet-shell
+      - name: Private code (stshophu/vaitto-shop-sync)
+        uses: actions/checkout@v4
+        with:
+          repository: stshophu/vaitto-shop-sync
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: src
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run sold-out job
+        env:
+          SHOPIFY_STORE: ${{ secrets.RX_SHOPIFY_STORE }}
+          SHOPIFY_TOKEN: ${{ secrets.RX_SHOPIFY_TOKEN }}
+          SOLDOUT_APPLY: ${{ inputs.apply && 'true' || 'false' }}
+          SOLDOUT_STEPS: ${{ inputs.steps || 'publish,track,retire,sort' }}
+        run: node shop_soldout.js
+      - name: Save log and report privately
+        if: always()
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/runner/.github/scripts/save-logs.sh" stshophu/vaitto-shop-sync "$LOG_JOB" shop_soldout_report.csv
