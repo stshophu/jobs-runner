@@ -1,8 +1,10 @@
 name: Shop sold-out handling (publish, sold-out last, retire)
 
-# Manual for now (dry run by default). Hourly schedule gets switched on after
-# the first real run and once the Flow "Auto publish and unpublish" is off.
+# Hourly (writes). Manual runs are a dry run unless "apply" is ticked.
+# Replaces the Shopify Flow "Auto publish and unpublish based on inventory" (off since 3.12.2026).
 on:
+  schedule:
+    - cron: '20 * * * *'
   workflow_dispatch:
     inputs:
       apply:
@@ -52,7 +54,7 @@ jobs:
         env:
           SHOPIFY_STORE: ${{ secrets.RX_SHOPIFY_STORE }}
           SHOPIFY_TOKEN: ${{ secrets.RX_SHOPIFY_TOKEN }}
-          SOLDOUT_APPLY: ${{ inputs.apply && 'true' || 'false' }}
+          SOLDOUT_APPLY: ${{ (github.event_name == 'schedule' || inputs.apply) && 'true' || 'false' }}
           SOLDOUT_STEPS: ${{ inputs.steps || 'publish,track,retire,sort' }}
         run: node shop_soldout.js
       - name: Save log and report privately
