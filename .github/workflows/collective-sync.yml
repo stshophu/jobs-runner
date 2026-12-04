@@ -1,0 +1,56 @@
+name: Collective sync (collective-20 tag)
+
+# Runs the private stshophu/stshophu-collective-sync code. Tags products that can carry
+# the 20% Shopify Collective retailer margin. Report saved privately (branch logs/collective-sync).
+on:
+  schedule:
+    - cron: "40 */2 * * *"     # every 2 hours, offset from the other syncs
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (compute only, write nothing)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: collective-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    # Manual runs always work (dry run by default). The 2-hourly LIVE schedule only runs
+    # once the repo variable COLLECTIVE_ENABLED=true is set - do that after checking a dry run.
+    # Uses the "Siebentaschen Sync Jobs" app (needs read_products, write_products, read_inventory).
+    if: github.event_name == 'workflow_dispatch' || vars.COLLECTIVE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PRIVATE_REPO_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+      LOG_JOB: collective-sync
+      S: ${{ github.workspace }}/runner/.github/scripts
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: runner }
+      - uses: actions/checkout@v4
+        with:
+          repository: stshophu/stshophu-collective-sync
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: src
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Collective sync
+        working-directory: src
+        env:
+          SHOPIFY_STORE: modalist-de.myshopify.com
+          SHOPIFY_CLIENT_ID: ${{ secrets.SYNC_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SYNC_CLIENT_SECRET }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
+        run: bash "$S/quiet-run.sh" python collective_sync.py $DRY
+      - name: Save log privately
+        if: always()
+        working-directory: src
+        run: bash "$S/save-logs.sh" stshophu/stshophu-collective-sync collective-sync collective_report.csv
