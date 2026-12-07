@@ -1,0 +1,49 @@
+name: VAITTO SEO description ending (one-time)
+
+# Manual only. Dry run by default: writes a report, changes nothing.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: vaitto-shop-sync
+  cancel-in-progress: false
+
+jobs:
+  seotail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LOG_JOB: vaitto-seo-tail
+      PRIVATE_REPO_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+    defaults:
+      run:
+        shell: quiet-shell {0}
+        working-directory: src
+    steps:
+      - name: Runner scripts
+        uses: actions/checkout@v4
+        with:
+          path: runner
+      - name: Install quiet shell
+        shell: bash
+        working-directory: .
+        run: sudo install -m 755 runner/.github/scripts/quiet-shell.sh /usr/local/bin/quiet-shell
+      - name: Private code (stshophu/vaitto-shop-sync)
+        uses: actions/checkout@v4
+        with:
+          repository: stshophu/vaitto-shop-sync
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: src
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-save pg
+      - name: Update SEO description ending in VAITTO
+        env:
+          VAITTO_DB_URL: ${{ secrets.RX_VAITTO_DB_URL }}
+        run: node vaitto_seo_tail_update.js
+      - name: Save log and report privately
+        if: always()
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/runner/.github/scripts/save-logs.sh" stshophu/vaitto-shop-sync "$LOG_JOB" 
