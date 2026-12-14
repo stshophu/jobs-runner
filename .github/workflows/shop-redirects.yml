@@ -8,6 +8,10 @@ on:
         description: 'Write changes (leave off for a dry run)'
         type: boolean
         default: false
+      from_404:
+        description: 'Redirect gone product URLs from the Search Console 404 list'
+        type: boolean
+        default: false
 
 concurrency:
   group: shop-redirects
@@ -49,6 +53,7 @@ jobs:
           SYNC_CLIENT_ID: ${{ secrets.SYNC_CLIENT_ID }}
           SYNC_CLIENT_SECRET: ${{ secrets.SYNC_CLIENT_SECRET }}
           REDIRECT_APPLY: ${{ inputs.apply && 'true' || 'false' }}
+          REDIRECT_FROM_404: ${{ inputs.from_404 && 'true' || 'false' }}
         run: node shop_redirects_fix.js
       - name: Save log and report privately
         if: always()
