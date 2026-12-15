@@ -3,7 +3,7 @@ name: '[RX] R to Shopify Product Sync'
 
 on:
   schedule:
-    - cron: '0 * * * *'   # hourly: writes only what changed
+    - cron: '17 * * * *'  # hourly (off-peak minute, :00 gets dropped): writes only what changed
     - cron: '30 1 * * *'  # daily: rewrites every variant
   workflow_dispatch:
     inputs:
