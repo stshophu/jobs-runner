@@ -4,7 +4,7 @@
 #
 # Scheduled runs need the repo variable SONDER_SYNC_ENABLED=true.
 # A manual run ("Run workflow") always works and defaults to a DRY RUN that writes nothing.
-# Secrets: SONDER_FEED_URL (the Channable link) and RX_VAITTO_DB_URL (already there).
+# Secrets: SONDER_FEED_URL (the Channable link) and SONDER_DB_URL (own DB user sonder_sync, can only touch Mr. Sonder products).
 name: 'VAITTO Mr. Sonder sync (EU-WAR-7)'
 
 on:
@@ -52,7 +52,7 @@ jobs:
       - name: Run sync
         env:
           SONDER_FEED_URL: ${{ secrets.SONDER_FEED_URL }}
-          VAITTO_DB_URL: ${{ secrets.RX_VAITTO_DB_URL }}
+          VAITTO_DB_URL: ${{ secrets.SONDER_DB_URL }}
           VAITTO_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
         run: node mr_sonder_sync.js
       - name: Save log privately
