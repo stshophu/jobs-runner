@@ -1,0 +1,62 @@
+# Mr. Sonder feed -> VAITTO (EU-WAR-7): stock, cost price, wholesale price, RRP of the
+# products that already exist in VAITTO. Never creates products, never changes which are live.
+# Code stays private (stshophu/rewix-shopify-sync, mr_sonder_sync.js); log goes to its branch logs/vaitto-sonder-sync.
+#
+# Scheduled runs need the repo variable SONDER_SYNC_ENABLED=true.
+# A manual run ("Run workflow") always works and defaults to a DRY RUN that writes nothing.
+# Secrets: SONDER_FEED_URL (the Channable link) and RX_VAITTO_DB_URL (already there).
+name: 'VAITTO Mr. Sonder sync (EU-WAR-7)'
+
+on:
+  schedule:
+    - cron: '40 */6 * * *'   # every 6 hours (UTC)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: only report what would change, write nothing"
+        type: boolean
+        default: true
+
+concurrency:
+  group: vaitto-sonder-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || vars.SONDER_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PRIVATE_REPO_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+      LOG_JOB: vaitto-sonder-sync
+    defaults:
+      run:
+        shell: quiet-shell {0}
+        working-directory: src
+    steps:
+      - name: Runner scripts
+        uses: actions/checkout@v4
+        with:
+          path: runner
+      - name: Install quiet shell
+        shell: bash
+        working-directory: .
+        run: sudo install -m 755 runner/.github/scripts/quiet-shell.sh /usr/local/bin/quiet-shell
+      - name: Private code (stshophu/rewix-shopify-sync)
+        uses: actions/checkout@v4
+        with:
+          repository: stshophu/rewix-shopify-sync
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: src
+      - run: npm install pg
+      - name: Run sync
+        env:
+          SONDER_FEED_URL: ${{ secrets.SONDER_FEED_URL }}
+          VAITTO_DB_URL: ${{ secrets.RX_VAITTO_DB_URL }}
+          VAITTO_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+        run: node mr_sonder_sync.js
+      - name: Save log privately
+        if: always()
+        shell: bash
+        working-directory: .
+        run: bash "$GITHUB_WORKSPACE/runner/.github/scripts/save-logs.sh" stshophu/rewix-shopify-sync "$LOG_JOB"
