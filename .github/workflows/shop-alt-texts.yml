@@ -1,7 +1,11 @@
 name: Shop image alt texts
 
 # Manual only. Dry run by default: writes a report, changes nothing.
+# Daily at 05:47 UTC: fills alt texts of new product images only (writes).
+# Manual runs are a dry run unless "apply" is ticked.
 on:
+  schedule:
+    - cron: '47 5 * * *'
   workflow_dispatch:
     inputs:
       apply:
@@ -48,7 +52,7 @@ jobs:
           SHOPIFY_STORE: ${{ secrets.RX_SHOPIFY_STORE }}
           SYNC_CLIENT_ID: ${{ secrets.SYNC_CLIENT_ID }}
           SYNC_CLIENT_SECRET: ${{ secrets.SYNC_CLIENT_SECRET }}
-          ALT_APPLY: ${{ inputs.apply && 'true' || 'false' }}
+          ALT_APPLY: ${{ (github.event_name == 'schedule' || inputs.apply) && 'true' || 'false' }}
         run: node shop_alt_texts.js
       - name: Save log and report privately
         if: always()
