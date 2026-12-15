@@ -1,6 +1,6 @@
 # Mr. Sonder feed -> VAITTO (EU-WAR-7): stock, cost price, wholesale price, RRP of the
 # products that already exist in VAITTO. Never creates products, never changes which are live.
-# Code stays private (stshophu/rewix-shopify-sync, mr_sonder_sync.js); log goes to its branch logs/vaitto-sonder-sync.
+# Code stays private (stshophu/mr-sonder-sync); the log goes to its branch logs/vaitto-sonder-sync.
 #
 # Scheduled runs need the repo variable SONDER_SYNC_ENABLED=true.
 # A manual run ("Run workflow") always works and defaults to a DRY RUN that writes nothing.
@@ -42,10 +42,10 @@ jobs:
         shell: bash
         working-directory: .
         run: sudo install -m 755 runner/.github/scripts/quiet-shell.sh /usr/local/bin/quiet-shell
-      - name: Private code (stshophu/rewix-shopify-sync)
+      - name: Private code (stshophu/mr-sonder-sync)
         uses: actions/checkout@v4
         with:
-          repository: stshophu/rewix-shopify-sync
+          repository: stshophu/mr-sonder-sync
           token: ${{ secrets.PRIVATE_REPO_TOKEN }}
           path: src
       - run: npm install pg
@@ -59,4 +59,4 @@ jobs:
         if: always()
         shell: bash
         working-directory: .
-        run: bash "$GITHUB_WORKSPACE/runner/.github/scripts/save-logs.sh" stshophu/rewix-shopify-sync "$LOG_JOB"
+        run: bash "$GITHUB_WORKSPACE/runner/.github/scripts/save-logs.sh" stshophu/mr-sonder-sync "$LOG_JOB"
