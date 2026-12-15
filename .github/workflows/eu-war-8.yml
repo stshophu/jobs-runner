@@ -1,0 +1,33 @@
+name: EU-WAR-8 to VAITTO
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Only the first N products (0 = all)"
+        default: "0"
+      dry_run:
+        description: "true = build only, send nothing"
+        default: "true"
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Get private code
+        uses: actions/checkout@v4
+        with:
+          repository: stshophu/eu-war-8-sync
+          token: ${{ secrets.CODE_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run sync
+        env:
+          IMPORT_HOOK_URL: ${{ secrets.IMPORT_HOOK_URL }}
+          IMPORT_HOOK_SECRET: ${{ secrets.IMPORT_HOOK_SECRET }}
+          FEED_URL: ${{ secrets.FEED_URL }}
+          FEED_CSV: feed.csv
+        run: |
+          ARGS="--limit ${{ inputs.limit }}"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          python eu_war_8_sync.py $ARGS
